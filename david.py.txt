@@ -1,0 +1,901 @@
+import flet as ft
+
+
+
+
+def main(page: ft.Page):
+
+
+    page.title = "David Confecções"
+    page.bgcolor = "#F5F5F5"
+    page.padding = 0
+    page.theme_mode = ft.ThemeMode.LIGHT
+
+
+    LARANJA = "#EE4D2D"
+    FUNDO = "#F5F5F5"
+    TEXTO = "#333333"
+
+
+    produtos = [
+        {"id": 1, "nome": "Camiseta Feminina", "categoria": "Camisetas", "preco": 39.90, "nota": 4.8, "emoji": "👕"},
+        {"id": 2, "nome": "Calça Jeans", "categoria": "Calça", "preco": 89.90, "nota": 4.7, "emoji": "👖"},
+        {"id": 3, "nome": "Vestido Feminino", "categoria": "Vestidos", "preco": 79.90, "nota": 4.9, "emoji": "👗"},
+        {"id": 4, "nome": "Blusa Feminina", "categoria": "Camisetas", "preco": 49.90, "nota": 4.6, "emoji": "👚"},
+        {"id": 5, "nome": "Jaqueta Feminina", "categoria": "Moletoms", "preco": 159.90, "nota": 4.8, "emoji": "🧥"},
+        {"id": 6, "nome": "Bermuda Feminina", "categoria": "Bermudas", "preco": 59.90, "nota": 4.5, "emoji": "🩳"},
+        {"id": 7, "nome": "Vestido Longo Feminino", "categoria": "Vestidos", "preco": 129.90, "nota": 4.9, "emoji": "👗"},
+        {"id": 9, "nome": "Biquíni Feminino", "categoria": "Roupas", "preco": 89.90, "nota": 4.8, "emoji": "👙"},
+        {"id": 10, "nome": "Saia Feminina", "categoria": "Saias", "preco": 69.90, "nota": 4.5, "emoji": "👗"},
+        {"id": 11, "nome": "Short Feminino", "categoria": "Shorts", "preco": 44.90, "nota": 4.6, "emoji": "🩳"},
+        {"id": 12, "nome": "Body Feminino", "categoria": "Roupas", "preco": 54.90, "nota": 4.7, "emoji": "👚"},
+        {"id": 13, "nome": "Camisa Feminina", "categoria": "Camisas", "preco": 99.90, "nota": 4.9, "emoji": "👔"},
+        {"id": 14, "nome": "Maiô Feminino", "categoria": "Roupas", "preco": 69.90, "nota": 4.7, "emoji": "🩱"},
+        {"id": 15, "nome": "Vestido Elegante Feminino", "categoria": "Vestidos", "preco": 179.90, "nota": 4.8, "emoji": "👗"},
+    ]
+
+
+    categorias = [
+        ("👕", "Camisetas"),
+        ("👔", "Camisas"),
+        ("🧥", "Moletoms"),
+        ("👖", "Calça"),
+        ("👗", "Vestidos"),
+        ("👗", "Saias"),
+        ("🩳", "Bermudas"),
+        ("🩳", "Shorts"),
+        ("👚", "Roupas"),
+    ]
+
+
+    carrinho = []
+    pedidos = []
+    avaliacoes = {}
+
+
+    estado = {
+        "tela": "inicio",
+        "categoria": "",
+        "produto": None,
+        "ordenacao": "normal",
+        "busca": "",
+    }
+
+
+    def dinheiro(valor):
+        return "R$ " + f"{valor:.2f}".replace(".", ",")
+
+
+    def total_itens():
+        return sum(item["quantidade"] for item in carrinho)
+
+
+    def subtotal():
+        return sum(
+            item["produto"]["preco"] * item["quantidade"]
+            for item in carrinho
+        )
+
+
+    def total_final():
+        return subtotal()
+
+
+    def notificar(mensagem):
+        page.show_dialog(
+            ft.SnackBar(
+                content=ft.Text(mensagem),
+                duration=2500
+            )
+        )
+
+
+    def atualizar():
+        page.clean()
+        construir_aplicativo()
+        page.update()
+
+
+    def mudar_tela(nome):
+        estado["tela"] = nome
+        atualizar()
+
+
+    def adicionar_carrinho(produto):
+
+
+        for item in carrinho:
+            if item["produto"]["id"] == produto["id"]:
+                item["quantidade"] += 1
+                atualizar()
+                notificar("Produto adicionado ao carrinho!")
+                return
+
+
+        carrinho.append({
+            "produto": produto,
+            "quantidade": 1
+        })
+
+
+        atualizar()
+        notificar("Produto adicionado ao carrinho!")
+
+
+    def aumentar_quantidade(produto_id):
+
+
+        for item in carrinho:
+            if item["produto"]["id"] == produto_id:
+                item["quantidade"] += 1
+                break
+
+
+        atualizar()
+
+
+    def diminuir_quantidade(produto_id):
+
+
+        for item in carrinho:
+            if item["produto"]["id"] == produto_id:
+                item["quantidade"] -= 1
+
+
+                if item["quantidade"] <= 0:
+                    carrinho.remove(item)
+
+
+                break
+
+
+        atualizar()
+
+
+    def excluir_produto(produto_id):
+
+
+        carrinho[:] = [
+            item for item in carrinho
+            if item["produto"]["id"] != produto_id
+        ]
+
+
+        atualizar()
+        notificar("Produto removido do carrinho.")
+
+
+    def finalizar_compra():
+
+
+        if not carrinho:
+            notificar("Seu carrinho está vazio.")
+            return
+
+
+        numero = len(pedidos) + 1
+
+
+        novo_pedido = {
+            "numero": numero,
+            "itens": [
+                {
+                    "produto": item["produto"],
+                    "quantidade": item["quantidade"]
+                }
+                for item in carrinho
+            ],
+            "total": total_final()
+        }
+
+
+        pedidos.append(novo_pedido)
+        carrinho.clear()
+
+
+        estado["tela"] = "pedidos"
+
+
+        atualizar()
+
+
+        notificar("Pedido demonstrativo registrado!")
+
+
+    def executar_pesquisa(e=None):
+
+
+        estado["busca"] = campo_pesquisa.value.strip()
+        estado["tela"] = "pesquisa"
+
+
+        atualizar()
+
+
+    campo_pesquisa = ft.TextField(
+        hint_text="Buscar na loja...",
+        prefix_icon=ft.Icons.SEARCH,
+        border_radius=10,
+        bgcolor="white",
+        border_color="#EEEEEE",
+        expand=True,
+        on_submit=executar_pesquisa
+    )
+
+
+    def abrir_categoria(nome):
+
+
+        estado["categoria"] = nome
+        estado["tela"] = "categoria"
+
+
+        atualizar()
+
+
+    def abrir_produto(produto):
+
+
+        estado["produto"] = produto
+        estado["tela"] = "detalhes"
+
+
+        atualizar()
+
+
+    def alterar_ordenacao(tipo):
+
+
+        estado["ordenacao"] = tipo
+        atualizar()
+
+
+    def organizar(lista):
+
+
+        lista = lista.copy()
+
+
+        if estado["ordenacao"] == "baratos":
+            lista.sort(key=lambda p: p["preco"])
+
+
+        elif estado["ordenacao"] == "caros":
+            lista.sort(
+                key=lambda p: p["preco"],
+                reverse=True
+            )
+
+
+        elif estado["ordenacao"] == "avaliados":
+            lista.sort(
+                key=lambda p: media_geral(p),
+                reverse=True
+            )
+
+
+        return lista
+
+
+    # MÉDIA DAS AVALIAÇÕES
+
+
+    def media_geral(produto):
+
+
+        nota_outros = produto["nota"]
+        nota_usuario = avaliacoes.get(produto["id"])
+
+
+        if nota_usuario is not None:
+            return round((nota_outros + nota_usuario) / 2, 1)
+
+
+        return nota_outros
+
+
+    # REGISTRAR AVALIAÇÃO DO USUÁRIO
+
+
+    def avaliar_produto(nota):
+
+
+        produto = estado["produto"]
+
+
+        if produto is None:
+            return
+
+
+        avaliacoes[produto["id"]] = nota
+
+
+        atualizar()
+
+
+        notificar("Sua avaliação foi registrada!")
+
+
+    # REMOVER AVALIAÇÃO DO USUÁRIO
+
+
+    def remover_avaliacao(produto_id):
+
+
+        if produto_id in avaliacoes:
+            del avaliacoes[produto_id]
+
+
+            atualizar()
+
+
+            notificar("Sua avaliação foi removida!")
+        else:
+            notificar("Você ainda não avaliou este produto.")
+
+
+    def titulo(texto, tamanho=19):
+
+
+        return ft.Text(
+            texto,
+            size=tamanho,
+            color=TEXTO,
+            weight=ft.FontWeight.BOLD
+        )
+
+
+    def botao_filtro(nome, tipo):
+
+
+        selecionado = estado["ordenacao"] == tipo
+
+
+        return ft.Container(
+            content=ft.Text(
+                nome,
+                size=11,
+                color="white" if selecionado else TEXTO,
+                weight=ft.FontWeight.BOLD
+            ),
+            bgcolor=LARANJA if selecionado else "white",
+            padding=10,
+            border_radius=20,
+            on_click=lambda e: alterar_ordenacao(tipo)
+        )
+
+
+    def cartao_categoria(emoji, nome):
+
+
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(emoji, size=30),
+                    ft.Text(
+                        nome,
+                        size=12,
+                        text_align=ft.TextAlign.CENTER
+                    )
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=5
+            ),
+            bgcolor="white",
+            padding=12,
+            border_radius=12,
+            width=125,
+            on_click=lambda e: abrir_categoria(nome)
+        )
+
+
+    def cartao_produto(produto):
+
+
+        nota = media_geral(produto)
+
+
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+
+
+                    ft.Container(
+                        content=ft.Text(
+                            produto["emoji"],
+                            size=58
+                        ),
+                        bgcolor="#F2F2F2",
+                        height=115,
+                        alignment=ft.Alignment.CENTER,
+                        border_radius=10
+                    ),
+
+
+                    ft.Text(
+                        produto["nome"],
+                        size=13,
+                        weight=ft.FontWeight.BOLD,
+                        max_lines=1
+                    ),
+
+
+                    ft.Text(
+                        produto["categoria"],
+                        size=11,
+                        color="#888888"
+                    ),
+
+
+                    ft.Row(
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.STAR,
+                                color="#D69A16",
+                                size=14
+                            ),
+                            ft.Text(
+                                str(nota),
+                                size=12,
+                                color="#D69A16"
+                            )
+                        ],
+                        spacing=4,
+                        alignment=ft.MainAxisAlignment.START,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER
+                    ),
+
+
+                    ft.Text(
+                        dinheiro(produto["preco"]),
+                        size=17,
+                        color=LARANJA,
+                        weight=ft.FontWeight.BOLD
+                    ),
+
+
+                    ft.Button(
+                        content="Ver produto",
+                        width=145,
+                        on_click=lambda e, p=produto: abrir_produto(p)
+                    ),
+
+
+                    ft.Button(
+                        content="Adicionar",
+                        width=145,
+                        bgcolor=LARANJA,
+                        color="white",
+                        on_click=lambda e, p=produto: adicionar_carrinho(p)
+                    )
+                ],
+                spacing=6
+            ),
+            bgcolor="white",
+            padding=10,
+            border_radius=12,
+            width=165
+        )
+
+
+    def grade_produtos(lista):
+
+
+        if not lista:
+            return ft.Text(
+                "Nenhum produto encontrado.",
+                color="#888888"
+            )
+
+
+        return ft.Row(
+            controls=[
+                cartao_produto(p)
+                for p in lista
+            ],
+            wrap=True,
+            spacing=10,
+            run_spacing=12
+        )
+
+
+    def filtros():
+
+
+        return ft.Row(
+            controls=[
+                botao_filtro("Padrão", "normal"),
+                botao_filtro("Mais baratos", "baratos"),
+                botao_filtro("Mais caros", "caros"),
+                botao_filtro("Melhor avaliados", "avaliados")
+            ],
+            wrap=True,
+            spacing=5
+        )
+
+
+    def tela_inicio():
+
+
+        lista = organizar(produtos)
+
+
+        return ft.Column(
+            controls=[
+
+
+                titulo("Categorias"),
+
+
+                ft.Row(
+                    controls=[
+                        cartao_categoria(emoji, nome)
+                        for emoji, nome in categorias
+                    ],
+                    spacing=10,
+                    run_spacing=10,
+                    wrap=True
+                ),
+
+
+                ft.Divider(color="#EEEEEE"),
+
+
+                titulo("Recomendados para você"),
+
+
+                filtros(),
+
+
+                grade_produtos(lista)
+
+
+            ],
+            spacing=15
+        )
+
+
+    def tela_pesquisa():
+
+
+        termo = estado["busca"].lower()
+
+
+        resultado = [
+            p for p in organizar(produtos)
+            if termo in p["nome"].lower()
+            or termo in p["categoria"].lower()
+        ]
+
+
+        return ft.Column(
+            controls=[
+
+
+                titulo("Pesquisar produtos"),
+
+
+                ft.Text(
+                    f"Resultados para: {estado['busca']}",
+                    color="#777777",
+                    size=13
+                ),
+
+
+                grade_produtos(resultado)
+
+
+            ],
+            spacing=15
+        )
+
+
+    def tela_categorias():
+
+
+        return ft.Column(
+            controls=[
+
+
+                titulo("Todas as categorias"),
+
+
+                ft.Row(
+                    controls=[
+                        cartao_categoria(emoji, nome)
+                        for emoji, nome in categorias
+                    ],
+                    wrap=True,
+                    spacing=10,
+                    run_spacing=10
+                )
+
+
+            ],
+            spacing=20
+        )
+
+
+    def tela_categoria():
+
+
+        lista = [
+            p for p in produtos
+            if p["categoria"] == estado["categoria"]
+        ]
+
+
+        return ft.Column(
+            controls=[
+
+
+                titulo(estado["categoria"]),
+
+
+                filtros(),
+
+
+                grade_produtos(organizar(lista))
+
+
+            ],
+            spacing=15
+        )
+
+
+    def tela_detalhes():
+
+
+        p = estado["produto"]
+
+
+        nota_outros = p["nota"]
+        nota_usuario = avaliacoes.get(p["id"])
+        nota_total = media_geral(p)
+
+
+        botoes_estrelas = []
+
+
+        for numero in range(1, 6):
+
+
+            botoes_estrelas.append(
+                ft.Button(
+                    content=ft.Text(
+                        "⭐",
+                        size=20,
+                        text_align=ft.TextAlign.CENTER
+                    ),
+                    width=45,
+                    on_click=lambda e, n=numero: avaliar_produto(n)
+                )
+            )
+
+
+        controles_avaliacao = [
+
+
+            titulo("Avaliação do produto"),
+
+
+            ft.Text(
+                "Média dos outros clientes: ⭐ " +
+                str(nota_outros) + " / 5",
+                color="#D69A16",
+                size=15
+            ),
+
+
+            ft.Text(
+                "Sua avaliação: " +
+                (
+                    str(nota_usuario) + " estrelas"
+                    if nota_usuario is not None
+                    else "Você ainda não avaliou"
+                ),
+                size=14,
+                color="#777777"
+            ),
+
+
+            ft.Text(
+                "Média geral: ⭐ " + str(nota_total) + " / 5",
+                color="#D69A16",
+                size=17,
+                weight=ft.FontWeight.BOLD
+            ),
+
+
+            ft.Text("Dê sua nota:"),
+
+
+            ft.Container(
+                content=ft.Row(
+                    controls=botoes_estrelas,
+                    spacing=4,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER
+                ),
+                width=250,
+                alignment=ft.Alignment.CENTER
+            )
+        ]
+
+
+        if nota_usuario is not None:
+
+
+            controles_avaliacao.append(
+                ft.Button(
+                    content="Remover minha avaliação",
+                    bgcolor="#777777",
+                    color="white",
+                    width=250,
+                    on_click=lambda e: remover_avaliacao(p["id"])
+                )
+            )
+
+
+        return ft.Column(
+            controls=[
+
+
+                ft.Button(
+                    content="← Voltar para loja",
+                    on_click=lambda e: mudar_tela("inicio")
+                ),
+
+
+                ft.Container(
+                    content=ft.Text(
+                        p["emoji"],
+                        size=100
+                    ),
+                    height=210,
+                    bgcolor="white",
+                    alignment=ft.Alignment.CENTER,
+                    border_radius=15
+                ),
+
+
+                titulo(p["nome"], 23),
+
+
+                ft.Text(
+                    p["categoria"],
+                    color="#888888"
+                ),
+
+
+                ft.Text(
+                    dinheiro(p["preco"]),
+                    size=26,
+                    color=LARANJA,
+                    weight=ft.FontWeight.BOLD
+                ),
+
+
+                ft.Divider(),
+
+
+                *controles_avaliacao,
+
+
+                ft.Button(
+                    content="Adicionar ao carrinho",
+                    bgcolor=LARANJA,
+                    color="white",
+                    width=250,
+                    on_click=lambda e: adicionar_carrinho(p)
+                )
+
+
+            ],
+            spacing=12
+        )
+
+
+    def tela_carrinho():
+
+
+        controles = [
+            titulo("Meu carrinho")
+        ]
+
+
+        if not carrinho:
+
+
+            controles.append(
+                ft.Container(
+                    content=ft.Column(
+                        controls=[
+
+
+                            ft.Text("🛒", size=60),
+
+
+                            titulo("Seu carrinho está vazio"),
+
+
+                            ft.Button(
+                                content="Continuar comprando",
+                                bgcolor=LARANJA,
+                                color="white",
+                                on_click=lambda e: mudar_tela("inicio")
+                            )
+
+
+                        ],
+                        horizontal_alignment=ft.CrossAxisAlignment.CENTER
+                    ),
+                    padding=20,
+                    bgcolor="white",
+                    border_radius=12
+                )
+            )
+
+
+        for item in carrinho:
+
+
+            p = item["produto"]
+
+
+            controles.append(
+                ft.Container(
+                    content=ft.Row(
+                        controls=[
+
+
+                            ft.Text(
+                                p["emoji"],
+                                size=38
+                            ),
+
+
+                            ft.Column(
+                                controls=[
+
+
+                                    ft.Text(
+                                        p["nome"],
+                                        weight=ft.FontWeight.BOLD,
+                                        size=13
+                                    ),
+
+
+                                    ft.Text(
+                                        dinheiro(p["preco"]),
+                                        color=LARANJA
+                                    ),
+
+
+                                    ft.Text(
+                                        "Quantidade: " +
+                                        str(item["quantidade"]),
+                                        size=12
+                                    )
+
+
+                                ],
+                                expand=True,
+                                spacing=4
+                            ),
+
+
+                            ft.Column(
+                                controls=[
+
+
+                                    ft.IconButton(
+                                        icon=ft.Icons.ADD,
+                                        on_click=lambda e, pid=p["id"]:
+                                        aumentar_quantidade(pid)
+                                    ),
+
+
+                                    ft.IconButton(
+                                        icon=ft.Icons.REMOVE,
+              
